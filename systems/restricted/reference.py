@@ -65,9 +65,9 @@ EVENTS = [escape, make_crash(0), make_crash(1)]
 
 def fate_scipy(y0, t_max):
     """Same contract as fate.fate_fast: (0 bound at t_max / 1 escaped / 2, 3 crashed into primary 1, 2;
-    time the run stopped;  |Jacobi drift|)."""
+    time the run stopped;  |Jacobi drift|;  RHS evaluations)."""
     s = RotState(y0)
     c0 = s.jacobi()
     sol = solve_ivp(rhs, (0, t_max), s.y, method="DOP853", rtol=1e-10, atol=1e-12, events=EVENTS)
     hit = [n for n, te in enumerate(sol.t_events) if te.size]
-    return (hit[0] + 1 if hit else 0), sol.t[-1], abs(RotState(sol.y[:, -1]).jacobi() - c0)
+    return (hit[0] + 1 if hit else 0), sol.t[-1], abs(RotState(sol.y[:, -1]).jacobi() - c0), sol.nfev

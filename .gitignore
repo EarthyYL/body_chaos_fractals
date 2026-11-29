@@ -4,6 +4,7 @@
 !docs/*.png
 *.pyc
 *.so
+*.log
 # scratch notes at the repo root
 /_*
 /compile_flags.txt

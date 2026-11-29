@@ -13,4 +13,4 @@ def test_fast_matches_reference():
     assert {f for f, *_ in fast} == {0, 1, 2, 3, 4}   # the sample covers every fate, so swapped labels would show
     # chaotic boundary pixels can differ between any two integrators (README, Accuracy); a real bug breaks many more
     assert sum(a[0] == b[0] for a, b in zip(fast, ref)) >= 97
-    assert max(drift for *_, drift in fast) < 1e-5     # Jacobi constant conserved
+    assert max(drift for _, _, drift, _ in fast) < 1e-5     # Jacobi constant conserved

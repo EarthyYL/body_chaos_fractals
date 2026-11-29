@@ -6,9 +6,8 @@ import sys
 from functools import partial
 import numpy as np
 import matplotlib.pyplot as plt
-import systems.restricted._fast as _fast
 from systems.restricted.model import MU, R_COLL, R_ESC
-from systems.restricted.fate import FATES, FORBIDDEN, T_MAX, pixel_fixed_c, symmetric_sweep
+from systems.restricted.fate import FATES, FORBIDDEN, T_MAX, fate_fast, pixel_fixed_c, symmetric_sweep
 
 C = 3.2
 SPAN = 1.5
@@ -29,17 +28,10 @@ SERIES = {
 COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 
 
-def integrate(y0, t_max, method, precision, knob, start):
-    if start == "float":
-        y0 = y0.astype(np.float32).astype(np.float64)
-    rtol, atol, dt = (0.0, 0.0, knob) if method == "rk4" else (knob, knob / 100, 1e-3)
-    return _fast.fate_with(*y0, t_max, method, precision, rtol, atol, dt)
-
-
 def sweep(cfg, xs, folder):
     method, precision, knob, start = cfg
     fn = partial(pixel_fixed_c, C=C, t_max=T_MAX,
-                 integrate=partial(integrate, method=method, precision=precision, knob=knob, start=start))
+                 integrate=partial(fate_fast, method=method, precision=precision, tol=knob, start=start))
     name = f"{method}_{precision.replace(' ', '')}_{knob:g}" + ("_f32start" if start == "float" else "")
     return dict(zip(FIELDS, symmetric_sweep(fn, xs, xs, f"{folder}/{name}_half.npz", FIELDS)))
 

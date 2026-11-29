@@ -52,6 +52,8 @@ python -m runs.restricted_basins fixed_c_inset    # the 601 map with its centre 
 python -m runs.make_angle_sweep_video             # looping GIF: the C = 3.2 map as the launch angle turns through 360° (401 × 401, every 5°; ~6 min)
 python -m runs.make_angle_sweep_video 601 2.5     # same at 601 × 601, every 2.5° (~25 min)
 python -m runs.compare_integrator_accuracy        # accuracy vs cost of integrators, tolerances and float types (C = 3.2, 401 × 401; ~13 min)
+python -m runs.measure_boundary_dimension         # boundary dimension at C = 3.2: fate changes vs start shift ε, 100k random (x, y, α) points (~45 min)
+python -m runs.measure_boundary_dimension 50000 400   # same on 50k points, integrated to T = 400 instead of 100 (~50 min)
 ```
 
 Results go to `data/` as `.npz` caches plus PNG figures (and GIFs for the angle sweep). Cache names encode every parameter, and re-running a

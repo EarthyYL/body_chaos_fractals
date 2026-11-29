@@ -84,11 +84,11 @@ std::array<Real, 3> events(const state<Real>& s) {
     return {escape_gap(s), crash_gap(s,0), crash_gap(s,1)};
 }
 
-// Same contract as reference.py's fate_scipy(), plus the RHS evaluation count.
-// method: rk4 (fixed step dt), ck54, dopri5, f78 or bs (adaptive, first step dt)
+// Same contract as reference.py's fate_scipy(). method: rk4 (fixed step dt), ck54, dopri5, f78 or bs (adaptive, first step dt)
 template <class Real>
-result fate(state<Real> s, double t_max, const std::string& method, double rtol, double atol, double dt) {
+result fate(double x, double y, double vx, double vy, double t_max, double rtol, double atol, const std::string& method, double dt) {
     using S = state<Real>;
+    S s{Real(x), Real(y), Real(vx), Real(vy)};   // exact for long double; rounds for float
     std::int64_t n = 0;
     auto sys = [&n](const S& s, S& d, Real t) { ++n; rhs(s, d, t); };
     Real c0 = jacobi(s);
@@ -117,34 +117,22 @@ result fate(state<Real> s, double t_max, const std::string& method, double rtol,
     return {f, double(t), double(std::abs(jacobi(s) - c0)), n};
 }
 
-template <class Real>
-result fate_as(double x, double y, double vx, double vy, double t_max, const std::string& method, double rtol, double atol, double dt) {
-    return fate<Real>({Real(x), Real(y), Real(vx), Real(vy)}, t_max, method, rtol, atol, dt);
-}
-
-// pybind exports
+// pybind export
 PYBIND11_MODULE(_fast, m) {
-    m.def("fate",      // _fast.fate(...): the maps' integrator, f78 in double
-          [](double x, double y, double vx, double vy, double t_max, double rtol, double atol) {
-              auto [f, t, drift, n] = fate_as<double>(x, y, vx, vy, t_max, "f78", rtol, atol, 1e-3);
-              return std::make_tuple(f, t, drift);
-          },
-          "Integrate one launch; returns (fate, stop time, |Jacobi drift|)",
-          py::arg("x"), py::arg("y"), py::arg("vx"), py::arg("vy"), py::arg("t_max"),
-          py::arg("rtol") = 1e-10, py::arg("atol") = 1e-12);                         // defaults, as in reference.py
-    m.def("fate_with",
-          [](double x, double y, double vx, double vy, double t_max, const std::string& method, const std::string& precision,
-             double rtol, double atol, double dt) {
-              if (precision == "float")       return fate_as<float>(x, y, vx, vy, t_max, method, rtol, atol, dt);
-              if (precision == "double")      return fate_as<double>(x, y, vx, vy, t_max, method, rtol, atol, dt);
+    m.def("fate",      // _fast.fate(...)
+          [](double x, double y, double vx, double vy, double t_max, double rtol, double atol,
+             const std::string& method, const std::string& precision, double dt) {
+              if (precision == "double")      return fate<double>(x, y, vx, vy, t_max, rtol, atol, method, dt);
+              if (precision == "float")       return fate<float>(x, y, vx, vy, t_max, rtol, atol, method, dt);
               if (precision == "long double") {
                   if (std::numeric_limits<long double>::digits <= std::numeric_limits<double>::digits)   // e.g. MSVC, Apple Silicon
                       throw std::runtime_error("long double is no wider than double on this platform");
-                  return fate_as<long double>(x, y, vx, vy, t_max, method, rtol, atol, dt);
+                  return fate<long double>(x, y, vx, vy, t_max, rtol, atol, method, dt);
               }
               throw std::invalid_argument("unknown precision: " + precision);
           },
-          "Integrate one launch with a chosen method and float type; returns (fate, stop time, |Jacobi drift|, RHS evaluations)",
-          py::arg("x"), py::arg("y"), py::arg("vx"), py::arg("vy"), py::arg("t_max"), py::arg("method"), py::arg("precision"),
-          py::arg("rtol"), py::arg("atol"), py::arg("dt") = 1e-3);
+          "Integrate one launch; returns (fate, stop time, |Jacobi drift|, RHS evaluations)",
+          py::arg("x"), py::arg("y"), py::arg("vx"), py::arg("vy"), py::arg("t_max"),
+          py::arg("rtol") = 1e-10, py::arg("atol") = 1e-12,                          // defaults, as in reference.py
+          py::arg("method") = "f78", py::arg("precision") = "double", py::arg("dt") = 1e-3);
 }
