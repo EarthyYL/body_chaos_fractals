@@ -13,10 +13,9 @@ C = 3.2
 SPAN = 1.5
 FIELDS = ("fates", "times", "drifts", "rhs")
 REF = ("f78", "long double", 1e-17, "double")       # (method, float type, rtol or RK4 step, start rounded to)
-REF_CHECK = ("f78", "double", 1e-14, "double")      # pixels where it disagrees with REF are left out of the scores
 decades = lambda a, b: [10.0 ** -k for k in range(a, b + 1)]
 SERIES = {
-    "Fehlberg 7(8)": [("f78", "double", t, "double") for t in decades(4, 13)],   # 1e-14 is REF_CHECK
+    "Fehlberg 7(8)": [("f78", "double", t, "double") for t in decades(4, 14)],
     "Bulirsch–Stoer": [("bs", "double", t, "double") for t in decades(4, 14)],
     "Dormand–Prince 5(4)": [("dopri5", "double", t, "double") for t in decades(4, 12)],
     "Cash–Karp 5(4)": [("ck54", "double", t, "double") for t in decades(4, 12)],
@@ -36,26 +35,30 @@ def sweep(cfg, xs, folder):
     return dict(zip(FIELDS, symmetric_sweep(fn, xs, xs, f"{folder}/{name}_half.npz", FIELDS)))
 
 
+def study_folder(N):
+    """Cache folder of the N x N study."""
+    return f"data/restricted/integrators_C{C:g}_mu{MU:g}_N{N}_span{SPAN:g}_T{T_MAX:g}_coll{R_COLL:g}_esc{R_ESC:g}"
+
+
 if __name__ == "__main__":
     N = int(sys.argv[1]) if len(sys.argv) > 1 else 401
-    folder = f"data/restricted/integrators_C{C:g}_mu{MU:g}_N{N}_span{SPAN:g}_T{T_MAX:g}_coll{R_COLL:g}_esc{R_ESC:g}"
+    folder = study_folder(N)
     xs = np.linspace(-SPAN, SPAN, N)
 
-    ref, check = sweep(REF, xs, folder), sweep(REF_CHECK, xs, folder)
+    ref = sweep(REF, xs, folder)
     allowed = ref["fates"] != FORBIDDEN
-    settled = allowed & (ref["fates"] == check["fates"])
     ref_frac = np.bincount(ref["fates"][allowed], minlength=4)[:4] / allowed.sum()
-    print(f"references agree on {settled.sum() / allowed.sum():.3%} of {allowed.sum()} allowed pixels; scoring on those")
+    print(f"scoring on all {allowed.sum()} allowed pixels")
     print("reference fractions:", "  ".join(f"{l}: {f:.4f}" for l, f in zip(FATES, ref_frac)))
     print(f"{'series':36s} {'tol/step':>8s} {'wrong':>9s} {'rhs/px':>8s} {'drift':>8s}  fraction - reference, per fate")
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.5), sharey=True, constrained_layout=True)
-    floor = 0.5 / settled.sum()   # zero wrong pixels is drawn here
+    floor = 0.5 / allowed.sum()   # zero wrong pixels is drawn here
     for (name, cfgs), color in zip(SERIES.items(), COLORS):
         pts = []
         for cfg in cfgs:
             r = sweep(cfg, xs, folder)
-            wrong = np.mean(r["fates"][settled] != ref["fates"][settled])
+            wrong = np.mean(r["fates"][allowed] != ref["fates"][allowed])
             cost = np.nanmean(r["rhs"][allowed])
             drift = np.nanmedian(r["drifts"][allowed])
             dfrac = np.bincount(r["fates"][allowed], minlength=4)[:4] / allowed.sum() - ref_frac
@@ -68,7 +71,7 @@ if __name__ == "__main__":
 
     ax1.set_xlabel("cost: right-hand-side evaluations per pixel (mean)")
     ax2.set_xlabel("measured error: |Jacobi constant drift| at the end of the run (median over pixels)")
-    ax1.set_ylabel("fraction of settled pixels with the wrong fate")
+    ax1.set_ylabel("fraction of allowed pixels with the wrong fate")
     for ax in (ax1, ax2):
         ax.set_xscale("log")
         ax.set_yscale("log")
@@ -76,6 +79,6 @@ if __name__ == "__main__":
         ax.set_axisbelow(True)
     ax2.legend(frameon=False, fontsize=9)
     fig.suptitle(f"Integrator accuracy on the C = {C:g} basin map ({N}x{N})\nscored against Fehlberg 7(8) in long double at "
-                 f"rtol 1e-17, on the {settled.sum() / allowed.sum():.2%} of pixels where it agrees with double at rtol 1e-14")
+                 f"rtol 1e-17, on all allowed pixels")
     fig.savefig(f"{folder}.png", dpi=150)
     print("saved", f"{folder}.png")

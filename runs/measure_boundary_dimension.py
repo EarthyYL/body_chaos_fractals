@@ -16,7 +16,7 @@ SPAN = 1.5
 SEED = 0
 EPS = [10.0 ** -k for k in range(2, 15)]
 REF = ("f78", "long double", 1e-17)
-TOLS = [10.0 ** -k for k in range(4, 15)]   # Fehlberg 7(8) in double on the unshifted points; 1e-14 is the reference check
+TOLS = [10.0 ** -k for k in range(4, 15)]   # Fehlberg 7(8) in double on the unshifted points
 FIELDS = ("fates", "times", "drifts", "rhs")
 
 
@@ -60,11 +60,10 @@ if __name__ == "__main__":
 
     tol = {t: grid_sweep(partial(run, cfg=("f78", "double", t), t_max=T), ids, np.zeros(1), f"{folder}/f78_double_{t:g}.npz",
                          FIELDS)["fates"][0] for t in TOLS}
-    settled = tol[TOLS[-1]] == base
-    wrong = [np.mean(tol[t][settled] != base[settled]) for t in TOLS[:-1]]
+    wrong = [np.mean(tol[t] != base) for t in TOLS]
 
     eps = np.array(EPS)
-    print(f"{M} points; reference agrees with double at rtol {TOLS[-1]:g} on {settled.mean():.3%}")
+    print(f"{M} points")
     print(f"{'eps':>7s} {'flip (all)':>11s} {'slope':>6s} {'flip (no bound)':>16s} {'slope':>6s}")
     slope = lambda f: np.r_[np.nan, np.diff(np.log(f)) / np.diff(np.log(eps))]
     for row in zip(eps, f_all, slope(f_all), f_nb, slope(f_nb)):
@@ -78,7 +77,7 @@ if __name__ == "__main__":
     for f, n, a, color, label in ((f_all, n_all, a_all, "#2a78d6", "all fates"), (f_nb, n_nb, a_nb, "#eb6834", f"bound at t={T:g} left out")):
         ax.errorbar(eps, f, yerr=np.sqrt(f * (1 - f) / n), color=color, marker="o", ms=5, lw=2, capsize=3,
                     label=f"start shifted by ε, {label}: α = {a:.2f}, D = {3 - a:.2f}")
-    ax.plot(TOLS[:-1], wrong, color="#1baf7a", marker="o", ms=5, lw=2, ls="--", label="Fehlberg 7(8) in double at rtol = ε, vs reference")
+    ax.plot(TOLS, wrong, color="#1baf7a", marker="o", ms=5, lw=2, ls="--", label="Fehlberg 7(8) in double at rtol = ε, vs reference")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("ε: start shift, or integrator tolerance")
