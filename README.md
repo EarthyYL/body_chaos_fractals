@@ -51,6 +51,8 @@ python -m runs.restricted_basins rest             # launches at rest in the rota
 python -m runs.restricted_basins fixed_c_inset    # the 601 map with its centre recomputed 3 times finer
 python -m runs.make_angle_sweep_video             # looping GIF: the C = 3.2 map as the launch angle turns through 360° (401 × 401, every 5°; ~6 min)
 python -m runs.make_angle_sweep_video 601 2.5     # same at 601 × 601, every 2.5° (~25 min)
+python -m runs.make_orbit_video                   # MP4 of one launch in the inertial frame, black background for slides (needs ffmpeg; ~1 min)
+python -m runs.make_launch_diagram                # PNG of the α = 90° launch directions at C = 3.2 and the forbidden region, for slides
 python -m runs.compare_integrator_accuracy        # accuracy vs cost of integrators, tolerances and float types (C = 3.2, 401 × 401; ~13 min)
 python -m runs.compare_precision_and_tolerance    # wrong pixels at each tolerance in float, double and long double (shares the cache above)
 python -m runs.measure_boundary_dimension         # boundary dimension at C = 3.2: fate changes vs start shift ε, 100k random (x, y, α) points (~45 min)

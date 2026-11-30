@@ -21,7 +21,7 @@ if __name__ == "__main__":
     for tol in TOL_LIST:
         cells = []
         for precision, dtype in PRECISIONS.items():
-            if tol < np.finfo(dtype).eps:   # below round-off: the tolerance can't be met
+            if tol < np.finfo(dtype).eps / 100:   # far below round-off: cost explodes (float at 1e-10: ~6M RHS evaluations per launch)
                 cells.append("-")
             else:
                 fates = sweep(("f78", precision, tol, "double"), xs, folder)["fates"]
@@ -32,3 +32,4 @@ if __name__ == "__main__":
     print(f"{'tolerance':>9s}" + "".join(f"{p:>13s}" for p in PRECISIONS))
     for tol, cells in zip(TOL_LIST, rows):
         print(f"{tol:9.0e}" + "".join(f"{c:>13s}" for c in cells))
+    print(f"{'eps':>9s}" + "".join(f"{np.finfo(t).eps:13.1e}" for t in PRECISIONS.values()))

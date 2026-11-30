@@ -1,6 +1,7 @@
 .vscode/
 *.npz
 *.png
+*.mp4
 !docs/*.png
 *.pyc
 *.so
